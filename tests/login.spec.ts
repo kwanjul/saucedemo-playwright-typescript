@@ -12,3 +12,11 @@ test('Verify successful login', async ({ page }) => {
     const actualTitle = await inventoryPage.getPageTitle();
     expect(actualTitle).toBe('Products');
 });
+
+test('Verify unsuccessful login', async ({ page }) => {
+    const loginPage = new LoginPage(page);
+    await loginPage.navigate();
+    await loginPage.login(users.standard.username, "WrongPassword");
+
+    await expect(loginPage.errorMessage).toHaveText('Epic sadface: Username and password do not match any user in this service');
+});
