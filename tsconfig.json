@@ -13,6 +13,7 @@
     "pages/**/*.ts",
     "tests/**/*.ts",
     "test-data/**/*.ts",
+    "types/**/*.ts",
     "playwright.config.ts"
   ],
   "exclude": [

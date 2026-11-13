@@ -1,11 +1,18 @@
 import { Page, Locator } from '@playwright/test';
+import { ProductDetails } from '../types/ProductDetails';
 
 export class InventoryPage {
+    static readonly SORT_BY_NAME_A_TO_Z = 'az';
+    static readonly SORT_BY_NAME_Z_TO_A = 'za';
+    static readonly SORT_BY_PRICE_LOW_TO_HIGH = 'lohi';
+    static readonly SORT_BY_PRICE_HIGH_TO_LOW = 'hilo';
+
     readonly page: Page;
     readonly pageTitle: Locator;
     readonly hamburgerMenu: Locator;
     readonly logoutMenu: Locator;
     readonly shoppingCartBadge: Locator;
+    readonly sortDropdown: Locator;
 
     constructor(page: Page) {
         this.page = page;
@@ -13,6 +20,7 @@ export class InventoryPage {
         this.hamburgerMenu = page.locator('#react-burger-menu-btn');
         this.logoutMenu = page.getByTestId('logout-sidebar-link');
         this.shoppingCartBadge = page.getByTestId('shopping-cart-badge');
+        this.sortDropdown = page.getByTestId('product-sort-container');
     }
 
     async getPageTitle(): Promise<string | null> {
@@ -31,6 +39,19 @@ export class InventoryPage {
         });
     }
 
+    async getProductDetails(productName: string): Promise<ProductDetails> {
+        const productCard = this.getProductCard(productName);
+        const name = await productCard.getByTestId('inventory-item-name').innerText();
+        const description = await productCard.getByTestId('inventory-item-desc').innerText();
+        const priceText = await productCard.getByTestId('inventory-item-price').innerText();
+
+        return {
+            name: name,
+            description: description,
+            price: Number(priceText.replace('$', ''))
+        };
+    }
+
     getAddToCartButton(productName: string): Locator {
         return this.getProductCard(productName).getByRole('button', { name: 'Add to cart'});
     }
@@ -45,5 +66,18 @@ export class InventoryPage {
 
     async removeProductFromCart(productName: string): Promise<void> {
         await this.getRemoveFromCartButton(productName).click();
+    }
+
+    async sortBy(sortOrder: string): Promise<void> {
+        await this.sortDropdown.selectOption(sortOrder);
+    }
+
+    async getProductNames(): Promise<string[]> {
+        return this.page.getByTestId('inventory-item-name').allTextContents();
+    }
+
+    async getProductPrices(): Promise<number[]> {
+        const prices = await this.page.getByTestId('inventory-item-price').allTextContents();
+        return prices.map(price => Number(price.replace('$', '')));
     }
 }
