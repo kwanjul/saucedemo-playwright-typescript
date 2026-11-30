@@ -62,7 +62,7 @@ jobs:
       - name: Upload report to GitHub Pages
         id: upload-pages
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && hashFiles('playwright-report/index.html') != '' }}
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: playwright-report/
 
@@ -82,4 +82,4 @@ jobs:
     steps:
       - name: Deploy report to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
