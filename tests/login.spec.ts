@@ -9,8 +9,7 @@ test('Verify successful login', async ({ page }) => {
     await loginPage.login(users.standard.username, users.standard.password);
 
     const inventoryPage = new InventoryPage(page);
-    const actualTitle = await inventoryPage.getPageTitle();
-    expect(actualTitle).toBe('Products');
+    await expect(inventoryPage.pageTitle).toHaveText('Products');
 });
 
 test('Verify unsuccessful login', async ({ page }) => {

@@ -13,6 +13,7 @@ export class InventoryPage {
     readonly logoutMenu: Locator;
     readonly shoppingCartBadge: Locator;
     readonly sortDropdown: Locator;
+    readonly shoppingCartLink: Locator;
 
     constructor(page: Page) {
         this.page = page;
@@ -21,6 +22,7 @@ export class InventoryPage {
         this.logoutMenu = page.getByTestId('logout-sidebar-link');
         this.shoppingCartBadge = page.getByTestId('shopping-cart-badge');
         this.sortDropdown = page.getByTestId('product-sort-container');
+        this.shoppingCartLink = page.locator('a.shopping_cart_link');
     }
 
     async getPageTitle(): Promise<string | null> {
@@ -30,6 +32,10 @@ export class InventoryPage {
     async logout(): Promise<void> {
         await this.hamburgerMenu.click();
         await this.logoutMenu.click();
+    }
+
+    async navigateToCart(): Promise<void> {
+        await this.shoppingCartLink.click();
     }
 
     private getProductCard(productName: string): Locator {

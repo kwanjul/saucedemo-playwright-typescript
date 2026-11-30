@@ -70,6 +70,14 @@ test('Verify products are sorted by name Z to A', async () => {
     expect(actualProductNames).toEqual(expectedProductNames);
 });
 
+test('Verify products are sorted by name A to Z', async () => {
+    await inventoryPage.sortBy(InventoryPage.SORT_BY_NAME_A_TO_Z);
+    const actualProductNames = await inventoryPage.getProductNames();
+    const expectedProductNames = [...actualProductNames];
+    expectedProductNames.sort((a, b) => a.localeCompare(b));
+    expect(actualProductNames).toEqual(expectedProductNames);
+});
+
 test('Verify products are sorted by price low to high', async () => {
     await inventoryPage.sortBy(InventoryPage.SORT_BY_PRICE_LOW_TO_HIGH);
     const actualProductPrices = await inventoryPage.getProductPrices();
