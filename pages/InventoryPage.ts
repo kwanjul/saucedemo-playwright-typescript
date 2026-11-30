@@ -45,6 +45,14 @@ export class InventoryPage {
         });
     }
 
+    private getProductNameLink(productName: string): Locator {
+        return this.getProductCard(productName).getByTestId('inventory-item-name');
+    }
+
+    async navigateToProductDetails(productName: string): Promise<void> {
+        await this.getProductNameLink(productName).click();
+    }
+
     async getProductDetails(productName: string): Promise<ProductDetails> {
         const productCard = this.getProductCard(productName);
         const name = await productCard.getByTestId('inventory-item-name').innerText();
