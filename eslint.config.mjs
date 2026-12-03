@@ -22,7 +22,10 @@ export default tseslint.config(
             }
         },
         rules: {
-            '@typescript-eslint/no-floating-promises': 'error'
+            '@typescript-eslint/no-floating-promises': 'error',
+            'no-empty-pattern': ['error', {
+                allowObjectPatternsAsParameters: true
+            }]
         }
     }
 );

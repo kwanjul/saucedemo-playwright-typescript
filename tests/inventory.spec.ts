@@ -1,68 +1,55 @@
-import { test, expect } from '@playwright/test';
-import { LoginPage } from '../pages/LoginPage';
+import { test, expect } from '../fixtures/base';
 import { InventoryPage } from '../pages/InventoryPage';
-import { users } from '../test-data/users';
 import { PRODUCT } from '../test-data/products';
 import productData from '../test-data/product-details.json';
 import type { ProductDetails } from '../types/ProductDetails';
 
-let loginPage: LoginPage;
-let inventoryPage: InventoryPage;
 const products: ProductDetails[] = productData.products;
 
-test.beforeEach(async ({ page }) => {
-    loginPage = new LoginPage(page);
-    await loginPage.navigate();
-    await loginPage.login(users.standard.username, users.standard.password);
-
-    inventoryPage = new InventoryPage(page);
-    await expect(inventoryPage.pageTitle).toHaveText('Products');
-});
-
-async function addProductToCartAndVerify(productName: string): Promise<void> {
+async function addProductToCartAndVerify(productName: string, inventoryPage: InventoryPage): Promise<void> {
     await inventoryPage.addProductToCart(productName);
     await expect(inventoryPage.getRemoveFromCartButton(productName)).toBeVisible();
 }
 
-async function removeProductFromCartAndVerify(productName: string): Promise<void> {
+async function removeProductFromCartAndVerify(productName: string, inventoryPage: InventoryPage): Promise<void> {
     await inventoryPage.removeProductFromCart(productName);
     await expect(inventoryPage.getAddToCartButton(productName)).toBeVisible();
 }
 
-test('Verify successful logout', async ({ page }) => {
+test('Verify successful logout', async ({ authenticatedInventoryPage: inventoryPage, page, loginPage }) => {
     await inventoryPage.logout();
     await expect(page).toHaveURL('/');
     await expect(loginPage.usernameInput).toBeVisible();
 });
 
-test('Verify user can add a product to the shopping cart', async () => {
-    await addProductToCartAndVerify(PRODUCT.BACKPACK);
+test('Verify user can add a product to the shopping cart', async ({ authenticatedInventoryPage: inventoryPage }) => {
+    await addProductToCartAndVerify(PRODUCT.BACKPACK, inventoryPage);
     await expect(inventoryPage.shoppingCartBadge).toHaveText('1');
 });
 
-test('Verify user can remove a product from the shopping cart', async () => {
-    await addProductToCartAndVerify(PRODUCT.BACKPACK);
-    await removeProductFromCartAndVerify(PRODUCT.BACKPACK);
+test('Verify user can remove a product from the shopping cart', async ({ authenticatedInventoryPage: inventoryPage }) => {
+    await addProductToCartAndVerify(PRODUCT.BACKPACK, inventoryPage);
+    await removeProductFromCartAndVerify(PRODUCT.BACKPACK, inventoryPage);
     await expect(inventoryPage.shoppingCartBadge).toBeHidden();
 });
 
-test('Verify user can add multiple products to the shopping cart', async () => {
-    await addProductToCartAndVerify(PRODUCT.BACKPACK);
-    await addProductToCartAndVerify(PRODUCT.BIKE_LIGHT);
+test('Verify user can add multiple products to the shopping cart', async ({ authenticatedInventoryPage: inventoryPage }) => {
+    await addProductToCartAndVerify(PRODUCT.BACKPACK, inventoryPage);
+    await addProductToCartAndVerify(PRODUCT.BIKE_LIGHT, inventoryPage);
     await expect(inventoryPage.shoppingCartBadge).toHaveText('2');
 });
 
-test('Verify removing one product leaves other products in the cart', async () => {
-    await addProductToCartAndVerify(PRODUCT.BACKPACK);
-    await addProductToCartAndVerify(PRODUCT.BIKE_LIGHT);
+test('Verify removing one product leaves other products in the cart', async ({ authenticatedInventoryPage: inventoryPage }) => {
+    await addProductToCartAndVerify(PRODUCT.BACKPACK, inventoryPage);
+    await addProductToCartAndVerify(PRODUCT.BIKE_LIGHT, inventoryPage);
     await expect(inventoryPage.shoppingCartBadge).toHaveText('2');
 
-    await removeProductFromCartAndVerify(PRODUCT.BACKPACK);
+    await removeProductFromCartAndVerify(PRODUCT.BACKPACK, inventoryPage);
     await expect(inventoryPage.getRemoveFromCartButton(PRODUCT.BIKE_LIGHT)).toBeVisible();
     await expect(inventoryPage.shoppingCartBadge).toHaveText('1');
 });
 
-test('Verify products are sorted by name Z to A', async () => {
+test('Verify products are sorted by name Z to A', async ({ authenticatedInventoryPage: inventoryPage }) => {
     await inventoryPage.sortBy(InventoryPage.SORT_BY_NAME_Z_TO_A);
     const actualProductNames = await inventoryPage.getProductNames();
     const expectedProductNames = [...actualProductNames];
@@ -70,7 +57,7 @@ test('Verify products are sorted by name Z to A', async () => {
     expect(actualProductNames).toEqual(expectedProductNames);
 });
 
-test('Verify products are sorted by name A to Z', async () => {
+test('Verify products are sorted by name A to Z', async ({ authenticatedInventoryPage: inventoryPage }) => {
     await inventoryPage.sortBy(InventoryPage.SORT_BY_NAME_A_TO_Z);
     const actualProductNames = await inventoryPage.getProductNames();
     const expectedProductNames = [...actualProductNames];
@@ -78,7 +65,7 @@ test('Verify products are sorted by name A to Z', async () => {
     expect(actualProductNames).toEqual(expectedProductNames);
 });
 
-test('Verify products are sorted by price low to high', async () => {
+test('Verify products are sorted by price low to high', async ({ authenticatedInventoryPage: inventoryPage }) => {
     await inventoryPage.sortBy(InventoryPage.SORT_BY_PRICE_LOW_TO_HIGH);
     const actualProductPrices = await inventoryPage.getProductPrices();
     const expectedProductPrices = [...actualProductPrices];
@@ -86,7 +73,7 @@ test('Verify products are sorted by price low to high', async () => {
     expect(actualProductPrices).toEqual(expectedProductPrices);
 });
 
-test('Verify products are sorted by price high to low', async () => {
+test('Verify products are sorted by price high to low', async ({ authenticatedInventoryPage: inventoryPage }) => {
     await inventoryPage.sortBy(InventoryPage.SORT_BY_PRICE_HIGH_TO_LOW);
     const actualProductPrices = await inventoryPage.getProductPrices();
     const expectedProductPrices = [...actualProductPrices];
@@ -95,7 +82,7 @@ test('Verify products are sorted by price high to low', async () => {
 });
 
 for (const product of products) {
-    test(`Verify product details for ${product.name}`, async () => {
+    test(`Verify product details for ${product.name}`, async ({ authenticatedInventoryPage: inventoryPage }) => {
         const actualProductDetails = await inventoryPage.getProductDetails(product.name);
         expect(actualProductDetails.name).toBe(product.name);
         expect(actualProductDetails.description).toBe(product.description);

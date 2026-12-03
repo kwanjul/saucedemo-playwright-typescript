@@ -1,38 +1,25 @@
-import { test, expect } from '@playwright/test';
-import { LoginPage } from '../pages/LoginPage';
-import { InventoryPage } from '../pages/InventoryPage';
-import { ProductDetailsPage } from '../pages/ProductDetailsPage';
-import { CartPage } from '../pages/CartPage';
-import { users } from '../test-data/users';
+import { test, expect } from '../fixtures/base';
+import type { InventoryPage } from '../pages/InventoryPage';
+import type { ProductDetailsPage } from '../pages/ProductDetailsPage';
 import { PRODUCT } from '../test-data/products';
 import productData from '../test-data/product-details.json';
 import type { ProductDetails } from '../types/ProductDetails';
 
-let loginPage: LoginPage;
-let inventoryPage: InventoryPage;
-let productDetailsPage: ProductDetailsPage;
-let cartPage: CartPage;
 const products: ProductDetails[] = productData.products;
 
-test.beforeEach(async ({ page }) => {
-    loginPage = new LoginPage(page);
-    await loginPage.navigate();
-    await loginPage.login(users.standard.username, users.standard.password);
-
-    inventoryPage = new InventoryPage(page);
-    await expect(inventoryPage.pageTitle).toHaveText('Products');
-    productDetailsPage = new ProductDetailsPage(page);
-    cartPage = new CartPage(page);
-});
-
-async function navigateToProductDetailsPageAndVerify(productName: string): Promise<void> {
+async function navigateToProductDetailsPageAndVerify(
+    productName: string, 
+    inventoryPage: InventoryPage, 
+    productDetailsPage: ProductDetailsPage
+): Promise<void> {
     await inventoryPage.navigateToProductDetails(productName);
     await expect(productDetailsPage.backToProductsButton).toBeVisible();
     await expect(productDetailsPage.productName).toHaveText(productName);
 }
 
-test('Verify navigation to product details page', async ({ page }) => {
-    await navigateToProductDetailsPageAndVerify(PRODUCT.BACKPACK);
+test('Verify navigation to product details page', async ({ page, 
+    authenticatedInventoryPage: inventoryPage, productDetailsPage }) => {
+    await navigateToProductDetailsPageAndVerify(PRODUCT.BACKPACK, inventoryPage, productDetailsPage);
     await expect(page).toHaveURL(/\/inventory-item\.html/);
     await expect(productDetailsPage.addToCartButton).toBeVisible();
     await expect(productDetailsPage.removeFromCartButton).toHaveCount(0);
@@ -40,8 +27,9 @@ test('Verify navigation to product details page', async ({ page }) => {
 });
 
 for (const product of products) {
-    test(`Verify product details for ${product.name} on product details page`, async () => {
-        await navigateToProductDetailsPageAndVerify(product.name);
+    test(`Verify product details for ${product.name} on product details page`, 
+        async ({ authenticatedInventoryPage: inventoryPage, productDetailsPage }) => {
+        await navigateToProductDetailsPageAndVerify(product.name, inventoryPage, productDetailsPage);
         await expect(productDetailsPage.productDescription).toHaveText(product.description);
         const expectedPriceText = `$${product.price.toFixed(2)}`;
         await expect(productDetailsPage.productPrice).toHaveText(expectedPriceText);
@@ -59,8 +47,9 @@ for (const product of products) {
     });
 }
 
-test('Verify adding a product to the cart from product details page', async () => {
-    await navigateToProductDetailsPageAndVerify(PRODUCT.BACKPACK);
+test('Verify adding a product to the cart from product details page', 
+    async ({ authenticatedInventoryPage: inventoryPage, productDetailsPage }) => {
+    await navigateToProductDetailsPageAndVerify(PRODUCT.BACKPACK, inventoryPage, productDetailsPage);
     await expect(productDetailsPage.addToCartButton).toBeVisible();
     await expect(productDetailsPage.addToCartButton).toBeEnabled();
     await expect(productDetailsPage.shoppingCartBadge).toHaveCount(0);
@@ -72,8 +61,9 @@ test('Verify adding a product to the cart from product details page', async () =
     await expect(productDetailsPage.shoppingCartBadge).toHaveText('1');
 });
 
-test('Verify removing a product from the cart from product details page', async () => {
-    await navigateToProductDetailsPageAndVerify(PRODUCT.BACKPACK);
+test('Verify removing a product from the cart from product details page', 
+    async ({ authenticatedInventoryPage: inventoryPage, productDetailsPage }) => {
+    await navigateToProductDetailsPageAndVerify(PRODUCT.BACKPACK, inventoryPage, productDetailsPage);
     await productDetailsPage.addToCart();
     await expect(productDetailsPage.shoppingCartBadge).toHaveText('1');
     await expect(productDetailsPage.removeFromCartButton).toBeVisible();
@@ -86,8 +76,9 @@ test('Verify removing a product from the cart from product details page', async 
     await expect(productDetailsPage.shoppingCartBadge).toHaveCount(0);
 });
 
-test('Verify navigation back to inventory page from product details page', async ({ page }) => {
-    await navigateToProductDetailsPageAndVerify(PRODUCT.BACKPACK);
+test('Verify navigation back to inventory page from product details page', 
+    async ({ page, authenticatedInventoryPage: inventoryPage, productDetailsPage }) => {
+    await navigateToProductDetailsPageAndVerify(PRODUCT.BACKPACK, inventoryPage, productDetailsPage);
     await expect(productDetailsPage.backToProductsButton).toBeEnabled();
 
     await productDetailsPage.backToProducts();
@@ -98,8 +89,9 @@ test('Verify navigation back to inventory page from product details page', async
     await expect(inventoryPage.shoppingCartBadge).toHaveCount(0);
 });
 
-test('Verify cart state persistence across product details, inventory and cart pages', async () => {
-    await navigateToProductDetailsPageAndVerify(PRODUCT.BACKPACK);
+test('Verify cart state persistence across product details, inventory and cart pages', 
+    async ({ authenticatedInventoryPage: inventoryPage, productDetailsPage, cartPage }) => {
+    await navigateToProductDetailsPageAndVerify(PRODUCT.BACKPACK, inventoryPage, productDetailsPage);
     await productDetailsPage.addToCart();
     await expect(productDetailsPage.shoppingCartBadge).toHaveText('1');
 
@@ -109,7 +101,7 @@ test('Verify cart state persistence across product details, inventory and cart p
     await expect(inventoryPage.getAddToCartButton(PRODUCT.BACKPACK)).toHaveCount(0);
     await expect(inventoryPage.shoppingCartBadge).toHaveText('1');
 
-    await navigateToProductDetailsPageAndVerify(PRODUCT.BACKPACK);
+    await navigateToProductDetailsPageAndVerify(PRODUCT.BACKPACK, inventoryPage, productDetailsPage);
     await expect(productDetailsPage.removeFromCartButton).toBeVisible();
     await expect(productDetailsPage.addToCartButton).toHaveCount(0);
     await expect(productDetailsPage.shoppingCartBadge).toHaveText('1');
