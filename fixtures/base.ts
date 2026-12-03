@@ -1,5 +1,4 @@
 import { test as base, expect } from '@playwright/test';
-import { users } from '../test-data/users';
 import { LoginPage } from '../pages/LoginPage';
 import { InventoryPage } from '../pages/InventoryPage';
 import { CartPage } from '../pages/CartPage';
@@ -24,9 +23,8 @@ export const test = base.extend<CustomFixtures>({
         await use(inventoryPage);
     },
 
-    authenticatedInventoryPage: async ({ loginPage, inventoryPage }, use) => {
-        await loginPage.navigate();
-        await loginPage.login(users.standard.username, users.standard.password);
+    authenticatedInventoryPage: async ({ inventoryPage }, use) => {
+        await inventoryPage.page.goto('/inventory.html');
         await expect(inventoryPage.pageTitle).toHaveText('Products');
         await use(inventoryPage);
     },

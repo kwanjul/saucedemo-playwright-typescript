@@ -1,6 +1,13 @@
 import { test, expect } from '../fixtures/base';
 import { users } from '../test-data/users';
 
+test.use({
+    storageState: {
+        cookies: [],
+        origins: [],
+    },
+});
+
 test.beforeEach(async ({ loginPage }) => {
     await loginPage.navigate();
 });
