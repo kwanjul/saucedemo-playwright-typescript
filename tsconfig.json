@@ -15,7 +15,8 @@
     "test-data/**/*.ts",
     "types/**/*.ts",
     "playwright.config.ts",
-    "fixtures/**/*.ts"
+    "fixtures/**/*.ts",
+    "utils/**/*.ts"
   ],
   "exclude": [
     "node_modules",
